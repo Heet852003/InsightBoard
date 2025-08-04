@@ -1,4 +1,5 @@
 # InsightBoard - B2B SaaS Product Analytics Platform
+![InsightBoard Logo](frontend/dashboard/public/logo.svg)
 
 InsightBoard is a full-stack, scalable product telemetry and user behavior analytics platform — essentially a Mixpanel or Amplitude clone — where companies can plug in a tracking SDK into their SaaS apps and view:
 
@@ -116,6 +117,3 @@ npm install
 docker-compose up -d
 ```
 
-## License
-
-MIT
