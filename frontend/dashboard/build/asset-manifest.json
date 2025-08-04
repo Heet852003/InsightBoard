@@ -1,0 +1,15 @@
+{
+  "files": {
+    "main.css": "/InsightBoard/static/css/main.8473a902.css",
+    "main.js": "/InsightBoard/static/js/main.0472927a.js",
+    "static/js/488.d68925e2.chunk.js": "/InsightBoard/static/js/488.d68925e2.chunk.js",
+    "index.html": "/InsightBoard/index.html",
+    "main.8473a902.css.map": "/InsightBoard/static/css/main.8473a902.css.map",
+    "main.0472927a.js.map": "/InsightBoard/static/js/main.0472927a.js.map",
+    "488.d68925e2.chunk.js.map": "/InsightBoard/static/js/488.d68925e2.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.8473a902.css",
+    "static/js/main.0472927a.js"
+  ]
+}
