@@ -1,119 +1,108 @@
-# InsightBoard - B2B SaaS Product Analytics Platform
-![InsightBoard Logo](frontend/dashboard/public/logo.svg)
+<p align="center">
+  <img src="frontend/dashboard/public/logo.svg" width="100" alt="InsightBoard logo" />
+</p>
 
-InsightBoard is a full-stack, scalable product telemetry and user behavior analytics platform — essentially a Mixpanel or Amplitude clone — where companies can plug in a tracking SDK into their SaaS apps and view:
+<h1 align="center">InsightBoard</h1>
+<p align="center"><b>A self-hosted product analytics platform: a tracking SDK, an event pipeline, and a dashboard.</b></p>
 
-- Real-time feature usage
-- User retention funnels
-- Session heatmaps
-- Custom event dashboards
+<p align="center">
+  <img alt="Backend" src="https://img.shields.io/badge/backend-FastAPI-009688?logo=fastapi&logoColor=white">
+  <img alt="Frontend" src="https://img.shields.io/badge/dashboard-React%20%2B%20TypeScript-61DAFB?logo=react&logoColor=white">
+  <img alt="Analytics" src="https://img.shields.io/badge/analytics-ClickHouse-FFCC01?logo=clickhouse&logoColor=black">
+  <img alt="SDK" src="https://img.shields.io/badge/sdk-TypeScript-3178C6?logo=typescript&logoColor=white">
+</p>
 
-## Project Structure
+InsightBoard is a Mixpanel/Amplitude-style product analytics stack you run
+yourself: drop the JS SDK into a web app, events flow through a FastAPI
+ingestion API and Kafka into ClickHouse, and a React dashboard turns that
+into event trends, retention funnels, session heatmaps, and custom boards.
 
-```
-InsightBoard/
-├── backend/
-│   ├── api/            # FastAPI event ingestion API
-│   └── aggregator/     # Data aggregation service
-├── frontend/
-│   └── dashboard/      # React dashboard UI
-├── sdk/
-│   └── js/             # JavaScript client SDK
-└── docs/               # Documentation
-```
+## Features
 
-## Key Features
-
-### 1. 📦 Event Ingestion API
-- Accepts POST requests from apps/users via JavaScript SDK
-- Rate-limited, auth-enforced API
-- Batches sent every 5s to reduce load
-- Stack: FastAPI, PostgreSQL, Kafka, Redis
-
-### 2. 📡 JavaScript Client SDK
-- Lightweight client SDK for frontend apps
-- Sends batched analytics to /track endpoint
-- Uses localStorage for buffering offline events
-- Stack: Vanilla JS / ES Modules
-
-### 3. 📊 Dashboard UI
-- Line charts for event frequency over time
-- Retention funnel builder
-- Breakdown by custom properties
-- Live feed for latest events
-- Stack: React, TailwindCSS, Chart.js, Zustand
-
-### 4. 🛠 Custom Dashboard Builder
-- Drag and drop chart components
-- Create "boards" with different time filters
-- Save/share views
-- Stack: React DnD, local storage/session persistence
-
-### 5. 📉 Data Aggregator & Time-Series Analysis
-- Kafka consumers batch and insert events
-- Store in ClickHouse for fast time-series analytics
-- Stack: Kafka, ClickHouse, Python (for ETL)
-
-### 6. 👥 Account & Team Management
-- Org → Project → Team → Members
-- RBAC permissions: View / Edit / Admin
-- Invite users, manage API keys per project
-- Stack: PostgreSQL, Auth0 or Firebase Auth
+- **Event ingestion API**: JWT-authenticated, Redis-backed sliding-window
+  rate limiting, batches published to Kafka.
+- **JS/TS tracking SDK**: batches events client-side, buffers to
+  `localStorage` when offline, flushes on an interval.
+- **Streaming aggregation**: a Kafka consumer batches events into
+  ClickHouse (`MergeTree`/`SummingMergeTree` tables, partitioned by month)
+  and rolls up hourly/daily aggregates for fast dashboard queries.
+- **Dashboard**: event trends, a funnel builder, session heatmaps, a
+  drag-and-drop custom dashboard builder, and a live event feed, all in
+  React + TypeScript + Tailwind.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    APP[Your web app] -->|track events| SDK[InsightBoard JS SDK]
+    SDK -->|batched POST /track| API
+
+    subgraph API["Ingestion API (FastAPI)"]
+        AUTH[JWT auth]
+        RATE[Redis rate limiter]
+    end
+
+    API -->|events| KAFKA[(Kafka)]
+    KAFKA --> AGG[Aggregator\nbatch consumer]
+    AGG -->|raw + rollups| CH[(ClickHouse)]
+
+    DASH[React Dashboard] -->|queries| CH
+    DASH -->|auth| API
 ```
-[Frontend App]
-    ↓
-[JS SDK] →→→→→ [InsightBoard API Gateway]
-                      ↓
-                 [Kafka Queue]
-                      ↓
-          [Event Aggregator Service]
-                      ↓
-                [ClickHouse DB]
-                      ↓
-                [Analytics Dashboard]
-```
 
-## Getting Started
+## Quickstart
 
-### Prerequisites
-- Node.js (v16+)
-- Python (v3.9+)
-- Docker and Docker Compose
-- PostgreSQL
-- Kafka
-- ClickHouse
-
-### Installation
-
-1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/InsightBoard.git
+git clone https://github.com/Heet852003/InsightBoard.git
 cd InsightBoard
+docker compose up -d
 ```
 
-2. Set up the backend
+Or run each piece directly:
+
 ```bash
+# Ingestion API
 cd backend/api
 pip install -r requirements.txt
-```
+uvicorn app.main:app --reload
 
-3. Set up the frontend
-```bash
+# Aggregator (separate terminal)
+cd backend/aggregator
+pip install -r requirements.txt
+python app/main.py
+
+# Dashboard (separate terminal)
 cd frontend/dashboard
 npm install
+npm start
 ```
 
-4. Set up the SDK
-```bash
-cd sdk/js
-npm install
+Prerequisites: Node 16+, Python 3.9+, PostgreSQL, Kafka, Redis, ClickHouse
+(or just use `docker compose up -d`).
+
+## Using the SDK
+
+```ts
+import InsightBoard from "insightboard-sdk";
+
+const ib = new InsightBoard({ apiKey: "YOUR_KEY", apiUrl: "https://your-api/track" });
+ib.init("user-123");
+
+ib.track("signed_up", { plan: "pro" });
 ```
 
-5. Start the services using Docker Compose
-```bash
-docker-compose up -d
+Events are queued client-side and flushed every 5 seconds (configurable),
+so calling `track` never blocks the caller on a network round trip.
+
+## Repository layout
+
+```
+backend/api/          FastAPI ingestion API: auth, rate limiting, Kafka producer
+backend/aggregator/    Kafka consumer that batches events into ClickHouse
+frontend/dashboard/    React + TypeScript dashboard
+sdk/js/                TypeScript client SDK (published as insightboard-sdk)
 ```
 
+## License
+
+MIT. See [LICENSE](LICENSE) for details.
